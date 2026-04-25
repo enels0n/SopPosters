@@ -1,0 +1,37 @@
+language-placeholder: "%alocales_main_language-name-abbreviated%"
+# legacy fallback key, kept for compatibility with old configs:
+placeholder: "%alocales_main_language-name-abbreviated%"
+default-language: en
+debug:
+  packets: false
+  map-updates: false
+language-refresh:
+  interval-seconds: 2
+animations:
+  interval-ticks: 2
+# Source images go to plugins/SopPosters/source-images/
+# Localized:
+# - test-en.png
+# - test-ru.png
+# Static:
+# - promo.png
+# Animated:
+# - loading.gif
+# - loading-frame1.png
+# - loading-frame2.png
+# After /langmap cut ..., tiles are written to plugins/SopPosters/maps/<posterId>/
+# Creator stands are stored below.
+stands: {}
+
+actions:
+  link-youtube:
+    - "[console] abroadcast player %player_name% [minimessage] <bold><#00AAAA>「</#00AAAA><#CD201F>%alocales_menu_socials-titles-youtube%</#CD201F><#00AAAA>」</#00AAAA></bold> <#555555>➤</#555555> <hover:show_text:'<white>%alocales_menu_click-to-open%'><click:open_url:%alocales_socials_youtube-https%><#CD201F>%alocales_socials_youtube-username%</#CD201F></click></hover>"
+  link-twitch:
+    - "[console] abroadcast player %player_name% [minimessage] <bold><#00AAAA>「</#00AAAA><#6441A5>%alocales_menu_socials-titles-twitch%</#6441A5><#00AAAA>」</#00AAAA></bold> <#555555>➤</#555555> <hover:show_text:'<white>%alocales_menu_click-to-open%'><click:open_url:%alocales_socials_twitch-https%><#6441A5>%alocales_socials_twitch-username%</#6441A5></click></hover>"
+  link-instagram:
+    - "[console] abroadcast player %player_name% [minimessage] <bold><#00AAAA>「</#00AAAA><gradient:#DE3DFF:#E2DA1D>%alocales_menu_socials-titles-instagram%</gradient><#00AAAA>」</#00AAAA></bold> <#555555>➤</#555555> <hover:show_text:'<white>%alocales_menu_click-to-open%'><click:open_url:%alocales_socials_instagram-https%><gradient:#DE3DFF:#E2DA1D>%alocales_socials_instagram-username%</gradient></click></hover>"
+  link-telegram:
+    - "[console] abroadcast player %player_name% [minimessage] <bold><#00AAAA>「</#00AAAA><#3FD5D0>%alocales_menu_socials-titles-telegram%</#3FD5D0><#00AAAA>」</#00AAAA></bold> <#555555>➤</#555555> <hover:show_text:'<white>%alocales_menu_click-to-open%'><click:open_url:%alocales_socials_telegram-https%><#3FD5D0>%alocales_socials_telegram-username%</#3FD5D0></click></hover>"
+  link-discord:
+    - "[console] abroadcast player %player_name% [minimessage] <bold><#00AAAA>「</#00AAAA><#0083EB>%alocales_menu_socials-titles-discord%</#0083EB><#00AAAA>」</#00AAAA></bold> <#555555>➤</#555555> <hover:show_text:'<white>%alocales_menu_click-to-open%'><click:open_url:%alocales_socials_discord-https%><#0083EB>%alocales_socials_discord-https%</#0083EB></click></hover>"
+

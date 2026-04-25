@@ -1,0 +1,14 @@
+name: ${project.name}
+main: net.enelson.sopposters.SopPosters
+version: ${project.version}
+authors: [E_NeLsOn]
+depend: [SopLib, PlaceholderAPI, ProtocolLib, WorldEdit]
+api-version: 1.16
+commands:
+  langmap:
+  posters:
+permissions:
+  sopposters.admin:
+    default: op
+  soplocalesimagesaddon.admin:
+    default: op
