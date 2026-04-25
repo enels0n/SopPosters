@@ -18,7 +18,6 @@ import org.bukkit.scheduler.BukkitTask;
 import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
 import com.google.common.reflect.ClassPath;
-import com.sk89q.worldedit.bukkit.WorldEditPlugin;
 
 public class SopPosters extends JavaPlugin implements Listener {
 
@@ -158,8 +157,7 @@ public class SopPosters extends JavaPlugin implements Listener {
 		    0x0E1512, 0x0E1512, 0x7FA796, 0x7FA796
 		};
 
-	private WorldEditPlugin worldedit;
-	
+
 	public void onEnable() {
 		this.migrateLegacyDataFolder();
 		plugin = this;
@@ -190,7 +188,6 @@ public class SopPosters extends JavaPlugin implements Listener {
 		plib.addPacketListener(new IFrameInteractHandler(this));
 		//plib.addPacketListener(new Test(this));
 		
-		this.worldedit = (WorldEditPlugin)Bukkit.getServer().getPluginManager().getPlugin("WorldEdit");
 		Message.updateLocaleFile();
 		this.startLanguageRefreshTask();
 		this.startAnimationTask();
@@ -315,10 +312,6 @@ public class SopPosters extends JavaPlugin implements Listener {
 
 	public int[] getMapColors() {
 		return this.mapColors;
-	}
-
-	public WorldEditPlugin getWorldedit() {
-		return this.worldedit;
 	}
 
 	public boolean isPacketDebugEnabled() {
