@@ -6,7 +6,6 @@ import net.enelson.sopposters.creator.CreatorFrameService;
 import net.enelson.sopposters.listeners.IFrameInteractHandler;
 import net.enelson.sopposters.maps.MapManager;
 import net.enelson.sopposters.posters.PosterManager;
-import net.enelson.sopposters.utils.Message;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
@@ -188,7 +187,6 @@ public class SopPosters extends JavaPlugin implements Listener {
 		plib.addPacketListener(new IFrameInteractHandler(this));
 		//plib.addPacketListener(new Test(this));
 		
-		Message.updateLocaleFile();
 		this.startLanguageRefreshTask();
 		this.startAnimationTask();
 	}
