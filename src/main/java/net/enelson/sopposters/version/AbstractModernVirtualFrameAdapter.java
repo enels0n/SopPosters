@@ -1,9 +1,12 @@
 package net.enelson.sopposters.version;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
@@ -67,6 +70,17 @@ abstract class AbstractModernVirtualFrameAdapter extends AbstractVirtualFrameAda
 	@Override
 	protected Object createSpawnPacket(Object virtualFrame, Location location, int direction) throws Exception {
 		Method method = this.findCompatibleMethod(virtualFrame.getClass(), new String[] { "getAddEntityPacket", "P" });
+		if (method == null) {
+			try {
+				Object trackerEntry = this.createTrackerEntry(virtualFrame, location);
+				method = this.findCompatibleMethod(virtualFrame.getClass(), new String[] { "getAddEntityPacket", "P", "m_5654_" }, trackerEntry);
+				if (method != null) {
+					return method.invoke(virtualFrame, trackerEntry);
+				}
+			} catch (NoSuchMethodException ignored) {
+				// Some modern runtimes changed ServerEntity construction. Fall through to other spawn packet strategies.
+			}
+		}
 		if (method == null) {
 			method = this.findZeroArgumentPacketMethod(virtualFrame.getClass());
 		}
@@ -147,6 +161,37 @@ abstract class AbstractModernVirtualFrameAdapter extends AbstractVirtualFrameAda
 		throw new NoSuchMethodException("No compatible modern spawn packet method found");
 	}
 
+	private Object createTrackerEntry(Object virtualFrame, Location location) throws Exception {
+		Object worldHandle = this.getWorldHandle(location);
+		Class<?> serverEntityClass = Class.forName("net.minecraft.server.level.ServerEntity");
+		Class<?> synchronizerClass = this.findNestedClass(serverEntityClass, "Synchronizer");
+
+		Object packetSender;
+		if (synchronizerClass != null) {
+			packetSender = Proxy.newProxyInstance(
+					synchronizerClass.getClassLoader(),
+					new Class<?>[] { synchronizerClass },
+					new NoOpInvocationHandler()
+			);
+		} else {
+			packetSender = (Consumer<Object>) packet -> {
+			};
+		}
+
+		Constructor<?> constructor = this.findCompatibleConstructor(
+				serverEntityClass,
+				worldHandle,
+				virtualFrame,
+				Integer.valueOf(0),
+				Boolean.FALSE,
+				packetSender
+		);
+		if (constructor == null) {
+			throw new NoSuchMethodException("No compatible ServerEntity constructor found for modern runtime");
+		}
+		return constructor.newInstance(worldHandle, virtualFrame, Integer.valueOf(0), Boolean.FALSE, packetSender);
+	}
+
 	private Method findZeroArgumentPacketMethod(Class<?> type) {
 		Method preferred = this.findZeroArgumentPacketMethod(type, true);
 		if (preferred != null) {
@@ -190,5 +235,47 @@ abstract class AbstractModernVirtualFrameAdapter extends AbstractVirtualFrameAda
 			fallback.setAccessible(true);
 		}
 		return fallback;
+	}
+
+	private Class<?> findNestedClass(Class<?> owner, String simpleName) {
+		for (Class<?> nested : owner.getDeclaredClasses()) {
+			if (nested.getSimpleName().equals(simpleName)) {
+				return nested;
+			}
+		}
+		return null;
+	}
+
+	private static final class NoOpInvocationHandler implements InvocationHandler {
+
+		@Override
+		public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+			Class<?> returnType = method.getReturnType();
+			if (returnType == Boolean.TYPE) {
+				return Boolean.FALSE;
+			}
+			if (returnType == Integer.TYPE) {
+				return Integer.valueOf(0);
+			}
+			if (returnType == Long.TYPE) {
+				return Long.valueOf(0L);
+			}
+			if (returnType == Float.TYPE) {
+				return Float.valueOf(0.0F);
+			}
+			if (returnType == Double.TYPE) {
+				return Double.valueOf(0.0D);
+			}
+			if (returnType == Short.TYPE) {
+				return Short.valueOf((short) 0);
+			}
+			if (returnType == Byte.TYPE) {
+				return Byte.valueOf((byte) 0);
+			}
+			if (returnType == Character.TYPE) {
+				return Character.valueOf('\0');
+			}
+			return null;
+		}
 	}
 }

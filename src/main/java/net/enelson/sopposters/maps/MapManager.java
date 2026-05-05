@@ -34,6 +34,7 @@ import net.enelson.sopposters.version.VirtualFrameAdapter;
 import net.enelson.sopposters.version.VirtualFrameAdapter_1_16_5;
 import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_1;
 import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_11;
+import net.enelson.sopli.lib.version.VersionManager;
 
 public class MapManager {
 
@@ -50,7 +51,7 @@ public class MapManager {
 	public MapManager(SopPosters plugin) {
 		this.placeholder = plugin.getConfigManager().getConfigs().getString("language-placeholder", "%soplocales_main_language-name-abbreviated%");
 		this.defaultLang = plugin.getConfigManager().getConfigs().getString("default-language");
-		String normalizedVersion = normalizeVersion(Bukkit.getBukkitVersion());
+		String normalizedVersion = VersionManager.normalize(Bukkit.getBukkitVersion());
 		this.mapPacketAdapter = resolveMapPacketAdapter(normalizedVersion);
 		this.virtualFrameAdapter = resolveVirtualFrameAdapter(normalizedVersion);
 		this.playerLanguages = new ConcurrentHashMap<UUID, String>();
@@ -169,17 +170,6 @@ public class MapManager {
 			return new VirtualFrameAdapter_1_21_11();
 		}
 		return null;
-	}
-
-	private String normalizeVersion(String version) {
-		if (version == null || version.isEmpty()) {
-			return "";
-		}
-		Matcher matcher = VERSION_PATTERN.matcher(version);
-		if (matcher.find()) {
-			return matcher.group(1);
-		}
-		return version;
 	}
 
 	private int allocateMapId(World world) {
