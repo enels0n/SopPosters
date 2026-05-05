@@ -84,6 +84,7 @@ final class ImageFrameDithering {
 					colors.add(new PaletteColor(color));
 				}
 			} catch (ArrayIndexOutOfBoundsException ignored) {
+			} catch (IndexOutOfBoundsException ignored) {
 			} catch (IllegalArgumentException ignored) {
 			}
 		}

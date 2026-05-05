@@ -37,7 +37,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 
 		if (args.length >= 1 && "update".equalsIgnoreCase(args[0])) {
 			if (args.length < 2) {
-				sender.sendMessage("Usage: /langmap update <player>");
+				sender.sendMessage("Usage: /sopposters update <player>");
 				return true;
 			}
 			return handleUpdate(sender, args[1]);
@@ -65,13 +65,13 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 			return true;
 		}
 
-		sender.sendMessage("/langmap update <player>");
-		sender.sendMessage("/langmap reload");
-		sender.sendMessage("/langmap cut <posterId>");
-		sender.sendMessage("/langmap cut <localized|static|animated> <posterId> [frameIntervalTicks]");
+		sender.sendMessage("/sopposters update <player>");
+		sender.sendMessage("/sopposters reload");
+		sender.sendMessage("/sopposters cut <posterId>");
+		sender.sendMessage("/sopposters cut <localized|static|animated> <posterId> [frameIntervalTicks]");
 		sender.sendMessage("Animated sources: <posterId>.gif or <posterId>-frame1.png, <posterId>-frame2.png, ...");
-		sender.sendMessage("/langmap get <posterId> [action]");
-		sender.sendMessage("/langmap remove <standName>");
+		sender.sendMessage("/sopposters get <posterId> [action]");
+		sender.sendMessage("/sopposters remove <standName>");
 		return true;
 	}
 
@@ -171,7 +171,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 
 	private boolean handleGet(CommandSender sender, String[] args) {
 		if (!(sender instanceof Player)) {
-			sender.sendMessage("Only player can use /langmap get.");
+			sender.sendMessage("Only player can use /sopposters get.");
 			return true;
 		}
 
@@ -179,7 +179,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 		String posterId = args[1];
 		PosterDefinition poster = SopPosters.getInstance().getPosterManager().loadPoster(posterId);
 		if (poster == null) {
-			sender.sendMessage("Poster not found. Run /langmap cut " + posterId + " first.");
+			sender.sendMessage("Poster not found. Run /sopposters cut " + posterId + " first.");
 			return true;
 		}
 
@@ -191,7 +191,7 @@ public class MainCommand implements CommandExecutor, TabCompleter {
 	}
 
 	private boolean hasAdminPermission(CommandSender sender) {
-		return sender.isOp() || sender.hasPermission("sopposters.admin") || sender.hasPermission("soplocalesimagesaddon.admin");
+		return sender.isOp() || sender.hasPermission("sopposters.admin");
 	}
 
 	private List<String> complete(String token, List<String> source) {

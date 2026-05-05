@@ -14,7 +14,6 @@ import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
 import com.comphenix.protocol.wrappers.EnumWrappers;
-import com.comphenix.protocol.wrappers.WrappedEnumEntityUseAction;
 
 import net.enelson.sopposters.SopPosters;
 import net.enelson.sopposters.maps.LangPoster;
@@ -34,18 +33,51 @@ public class IFrameInteractHandler extends PacketAdapter {
 		try {
 			PacketContainer packet = e.getPacket();
 			int entityId = packet.getIntegers().read(0);
-			WrappedEnumEntityUseAction wrappedAction = packet.getEnumEntityUseActions().read(0);
-			EnumWrappers.EntityUseAction action = wrappedAction == null ? packet.getEntityUseActions().readSafely(0) : wrappedAction.getAction();
-
+			EnumWrappers.EntityUseAction action = packet.getEntityUseActions().readSafely(0);
+			if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] use-entity player=" + e.getPlayer().getName()
+						+ " entityId=" + entityId
+						+ " action=" + String.valueOf(action)
+						+ " sneaking=" + e.getPlayer().isSneaking()
+						+ " adminIntent=" + this.isAdminRemovalIntent(e.getPlayer())
+				);
+			}
 			if (this.hasCooldown(e.getPlayer().getName() + ":entityId:" + entityId))
 				return;
 
 			LangPoster poster = SopPosters.getInstance().getMapManager().getPosterByEntityID(entityId);
 			if (poster == null) {
+				if (SopPosters.getInstance().isPacketDebugEnabled()) {
+					SopPosters.getInstance().getLogger().info(
+						"[debug] use-entity no poster for entityId=" + entityId
+					);
+				}
+				return;
+			}
+			if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] use-entity matched poster entityId=" + entityId
+						+ " stand=" + SopPosters.getInstance().getMapManager().getStandNameByEntityId(entityId)
+				);
+			}
+
+			if (this.isAdminRemovalIntent(e.getPlayer())) {
+				if (SopPosters.getInstance().isPacketDebugEnabled()) {
+					SopPosters.getInstance().getLogger().info(
+						"[debug] use-entity entering admin remove path entityId=" + entityId
+					);
+				}
+				this.handleAdminDestroy(e.getPlayer(), entityId);
 				return;
 			}
 
 			if (action == EnumWrappers.EntityUseAction.ATTACK) {
+				if (SopPosters.getInstance().isPacketDebugEnabled()) {
+					SopPosters.getInstance().getLogger().info(
+						"[debug] use-entity entering attack remove path entityId=" + entityId
+					);
+				}
 				this.handleAdminDestroy(e.getPlayer(), entityId);
 				return;
 			}
@@ -79,16 +111,28 @@ public class IFrameInteractHandler extends PacketAdapter {
 	}
 
 	private void handleAdminDestroy(org.bukkit.entity.Player player, int entityId) {
-		if (!player.isSneaking()) {
-			return;
-		}
-		if (!player.isOp() && !player.hasPermission("sopposters.admin") && !player.hasPermission("soplocalesimagesaddon.admin")) {
+		if (!this.isAdminRemovalIntent(player)) {
+			if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] remove denied entityId=" + entityId + " player=" + player.getName()
+				);
+			}
 			return;
 		}
 
 		String standName = SopPosters.getInstance().getMapManager().getStandNameByEntityId(entityId);
 		if (standName == null) {
+			if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] remove no stand for entityId=" + entityId
+				);
+			}
 			return;
+		}
+		if (SopPosters.getInstance().isPacketDebugEnabled()) {
+			SopPosters.getInstance().getLogger().info(
+				"[debug] remove stand=" + standName + " entityId=" + entityId
+			);
 		}
 
 		Bukkit.getScheduler().runTask(plugin, () -> {
@@ -107,14 +151,38 @@ public class IFrameInteractHandler extends PacketAdapter {
 					PosterDefinition poster = SopPosters.getInstance().getPosterManager().loadPoster(posterId);
 					if (poster != null) {
 						SopPosters.getInstance().getCreatorFrameService().giveCreatorItem(player, poster, actionName);
+						if (SopPosters.getInstance().isPacketDebugEnabled()) {
+							SopPosters.getInstance().getLogger().info(
+								"[debug] remove returned creator item stand=" + standName
+									+ " posterId=" + posterId
+									+ " action=" + String.valueOf(actionName)
+									+ " player=" + player.getName()
+							);
+						}
 					}
 				}
+			} else if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] remove no item return because player is in CREATIVE player=" + player.getName()
+				);
 			}
 
 			SopPosters.getInstance().getConfigManager().getConfigs().set("stands." + standName, null);
 			SopPosters.getInstance().getConfigManager().saveConfigs();
 			SopPosters.getInstance().getMapManager().removeStand(standName);
+			if (SopPosters.getInstance().isPacketDebugEnabled()) {
+				SopPosters.getInstance().getLogger().info(
+					"[debug] remove completed stand=" + standName + " entityId=" + entityId
+				);
+			}
 			player.sendMessage("Poster removed: " + standName);
 		});
+	}
+
+	private boolean isAdminRemovalIntent(org.bukkit.entity.Player player) {
+		if (!player.isSneaking()) {
+			return false;
+		}
+		return player.isOp() || player.hasPermission("sopposters.admin");
 	}
 }

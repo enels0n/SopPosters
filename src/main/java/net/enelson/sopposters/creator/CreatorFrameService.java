@@ -273,7 +273,7 @@ public class CreatorFrameService {
 			offset = 270;
 		}
 
-		if (facing == BlockFace.UP) {
+		if (facing == BlockFace.UP || facing == BlockFace.DOWN) {
 			offset = (offset + 180) % 360;
 		}
 

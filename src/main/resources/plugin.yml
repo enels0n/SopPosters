@@ -5,10 +5,8 @@ authors: [E_NeLsOn]
 depend: [SopLib, PlaceholderAPI, ProtocolLib]
 api-version: 1.16
 commands:
-  langmap:
-  posters:
+  sopposters:
+    aliases: [poster]
 permissions:
   sopposters.admin:
-    default: op
-  soplocalesimagesaddon.admin:
     default: op

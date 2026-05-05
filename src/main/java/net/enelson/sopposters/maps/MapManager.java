@@ -1,20 +1,16 @@
 package net.enelson.sopposters.maps;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
+import org.bukkit.block.BlockFace;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -25,11 +21,6 @@ import org.bukkit.inventory.meta.MapMeta;
 
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.events.PacketContainer;
-import com.comphenix.protocol.reflect.StructureModifier;
-import com.comphenix.protocol.utility.MinecraftReflection;
-import com.comphenix.protocol.wrappers.WrappedDataValue;
-import com.comphenix.protocol.wrappers.WrappedDataWatcher;
-import com.google.common.collect.Lists;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.enelson.sopposters.SopPosters;
 import net.enelson.sopposters.posters.PosterDefinition;
@@ -39,6 +30,10 @@ import net.enelson.sopposters.version.MapPacketAdapter;
 import net.enelson.sopposters.version.MapPacketAdapter_1_16_5;
 import net.enelson.sopposters.version.MapPacketAdapter_1_21_1;
 import net.enelson.sopposters.version.MapPacketAdapter_1_21_11;
+import net.enelson.sopposters.version.VirtualFrameAdapter;
+import net.enelson.sopposters.version.VirtualFrameAdapter_1_16_5;
+import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_1;
+import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_11;
 
 public class MapManager {
 
@@ -49,18 +44,19 @@ public class MapManager {
 	private List<LangStand> stands;
 	private List<Action> actions;
 	private final MapPacketAdapter mapPacketAdapter;
+	private final VirtualFrameAdapter virtualFrameAdapter;
 	private final Map<UUID, String> playerLanguages;
 
 	public MapManager(SopPosters plugin) {
-		this.placeholder = plugin.getConfigManager().getConfigs().getString("language-placeholder",
-			plugin.getConfigManager().getConfigs().getString("placeholder", "%alocales_main_language-name-abbreviated%"));
+		this.placeholder = plugin.getConfigManager().getConfigs().getString("language-placeholder", "%soplocales_main_language-name-abbreviated%");
 		this.defaultLang = plugin.getConfigManager().getConfigs().getString("default-language");
 		String normalizedVersion = normalizeVersion(Bukkit.getBukkitVersion());
 		this.mapPacketAdapter = resolveMapPacketAdapter(normalizedVersion);
+		this.virtualFrameAdapter = resolveVirtualFrameAdapter(normalizedVersion);
 		this.playerLanguages = new ConcurrentHashMap<UUID, String>();
 
-		if (this.mapPacketAdapter == null) {
-			throw new IllegalStateException("No map packet adapter for " + normalizedVersion);
+		if (this.mapPacketAdapter == null || this.virtualFrameAdapter == null) {
+			throw new IllegalStateException("No packet adapter for " + normalizedVersion);
 		}
 
 		this.stands = new ArrayList<LangStand>();
@@ -155,6 +151,22 @@ public class MapManager {
 		}
 		if (version.startsWith("1.21.")) {
 			return new MapPacketAdapter_1_21_11();
+		}
+		return null;
+	}
+
+	private VirtualFrameAdapter resolveVirtualFrameAdapter(String version) {
+		if ("1.16.5".equals(version)) {
+			return new VirtualFrameAdapter_1_16_5();
+		}
+		if ("1.21.11".equals(version)) {
+			return new VirtualFrameAdapter_1_21_11();
+		}
+		if ("1.21.1".equals(version)) {
+			return new VirtualFrameAdapter_1_21_1();
+		}
+		if (version.startsWith("1.21.")) {
+			return new VirtualFrameAdapter_1_21_11();
 		}
 		return null;
 	}
@@ -267,44 +279,12 @@ public class MapManager {
 						+ " colors=" + colors.length
 				);
 			}
-			PacketContainer spawn = SopPosters.getInstance().getProtocolManager().createPacket(PacketType.Play.Server.SPAWN_ENTITY);
-			spawn.getIntegers().write(0, entityId);
-			spawn.getUUIDs().write(0, uuid);
-			spawn.getEntityTypeModifier().write(0, org.bukkit.entity.EntityType.ITEM_FRAME);
-			spawn.getDoubles().write(0, loc.getX());
-			spawn.getDoubles().write(1, loc.getY());
-			spawn.getDoubles().write(2, loc.getZ());
-			spawn.getIntegers().write(1, direction);
-			SopPosters.getInstance().getProtocolManager().sendServerPacket(player, spawn);
-
 			ItemStack item = new ItemStack(Material.FILLED_MAP);
 			MapMeta itemMeta = (MapMeta) item.getItemMeta();
 			itemMeta.setMapId(mapId);
 			item.setItemMeta(itemMeta);
 
-			Object nmsStack = MinecraftReflection.getMinecraftItemStack(item);
-
-			PacketContainer meta = SopPosters.getInstance().getProtocolManager().createPacket(PacketType.Play.Server.ENTITY_METADATA);
-			meta.getIntegers().write(0, entityId);
-			StructureModifier<List<WrappedDataValue>> watchableAccessor = meta.getDataValueCollectionModifier();
-			List<WrappedDataValue> values = Lists.newArrayList();
-			values.add(new WrappedDataValue(9, WrappedDataWatcher.Registry.getItemStackSerializer(false), nmsStack));
-			values.add(new WrappedDataValue(
-				0,
-				WrappedDataWatcher.Registry.get(Byte.class),
-				(byte) 32
-			));
-			watchableAccessor.write(0, values);
-			if (SopPosters.getInstance().isPacketDebugEnabled()) {
-				SopPosters.getInstance().getLogger().info(
-					"[debug] meta packet class=" + meta.getHandle().getClass().getName()
-				);
-				SopPosters.getInstance().getLogger().info("[debug] nms stack=" + String.valueOf(nmsStack));
-				for (int i = 0; i < values.size(); i++) {
-					SopPosters.getInstance().getLogger().info("[debug] packed[" + i + "]=" + String.valueOf(values.get(i)));
-				}
-			}
-			SopPosters.getInstance().getProtocolManager().sendServerPacket(player, meta);
+			this.virtualFrameAdapter.spawnFrame(player, loc, direction, item, entityId, uuid);
 
 			PacketContainer mapPacket = this.createMapPacket(mapId, colors);
 			if (SopPosters.getInstance().isPacketDebugEnabled()) {
@@ -319,40 +299,13 @@ public class MapManager {
 	}
 
 	private PacketContainer createMapPacket(int mapId, byte[] colors) throws Exception {
-		PacketContainer mapPacket = SopPosters.getInstance().getProtocolManager().createPacket(PacketType.Play.Server.MAP);
-		Object mapIdObject = this.createMapId(mapId);
-		mapPacket.getModifier().write(0, mapIdObject);
-		mapPacket.getBytes().write(0, Byte.valueOf((byte) 3));
-		mapPacket.getBooleans().write(0, Boolean.FALSE);
-		mapPacket.getModifier().write(3, Optional.of(Collections.emptyList()));
-		Object mapPatch = this.createMapPatch(colors);
-		mapPacket.getModifier().write(4, Optional.of(mapPatch));
+		PacketContainer mapPacket = this.mapPacketAdapter.createMapPacket(mapId, colors);
 		if (SopPosters.getInstance().isPacketDebugEnabled()) {
 			SopPosters.getInstance().getLogger().info(
 				"[debug] create map packet mapId=" + mapId + " packet=" + mapPacket.getHandle().getClass().getName()
 			);
 		}
 		return mapPacket;
-	}
-
-	private Object createMapId(int mapId) throws Exception {
-		Class<?> mapIdClass = Class.forName("net.minecraft.world.level.saveddata.maps.MapId");
-		Constructor<?> constructor = mapIdClass.getDeclaredConstructor(int.class);
-		constructor.setAccessible(true);
-		return constructor.newInstance(Integer.valueOf(mapId));
-	}
-
-	private Object createMapPatch(byte[] colors) throws Exception {
-		Class<?> patchClass = Class.forName("net.minecraft.world.level.saveddata.maps.MapItemSavedData$MapPatch");
-		Constructor<?> constructor = patchClass.getDeclaredConstructor(int.class, int.class, int.class, int.class, byte[].class);
-		constructor.setAccessible(true);
-		return constructor.newInstance(
-			Integer.valueOf(0),
-			Integer.valueOf(0),
-			Integer.valueOf(128),
-			Integer.valueOf(128),
-			colors
-		);
 	}
 
 	private void clearPlayerMap(Player player) {
@@ -365,9 +318,12 @@ public class MapManager {
 	private void destroyStandForPlayer(Player player, LangStand stand) {
 		stand.getAllEntityIds().forEach(id -> {
 			try {
-				PacketContainer destroy = SopPosters.getInstance().getProtocolManager().createPacket(PacketType.Play.Server.ENTITY_DESTROY);
-				destroy.getIntLists().write(0, Collections.singletonList(id));
-				SopPosters.getInstance().getProtocolManager().sendServerPacket(player, destroy);
+				this.virtualFrameAdapter.destroyFrame(player, id);
+				if (SopPosters.getInstance().isPacketDebugEnabled()) {
+					SopPosters.getInstance().getLogger().info(
+						"[debug] destroy frame player=" + player.getName() + " entityId=" + id
+					);
+				}
 			} catch (Exception ignored) {
 			}
 		});

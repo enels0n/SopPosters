@@ -180,8 +180,7 @@ public class SopPosters extends JavaPlugin implements Listener {
 		}
 
 		MainCommand mainCommand = new MainCommand();
-		this.bindCommand("langmap", mainCommand);
-		this.bindCommand("posters", mainCommand);
+		this.bindCommand("sopposters", mainCommand);
 
 		ProtocolManager plib = ProtocolLibrary.getProtocolManager();
 		plib.addPacketListener(new IFrameInteractHandler(this));
