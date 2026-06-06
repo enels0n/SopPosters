@@ -2,7 +2,8 @@ name: ${project.name}
 main: net.enelson.sopposters.SopPosters
 version: ${project.version}
 authors: [E_NeLsOn]
-depend: [SopLib, PlaceholderAPI, ProtocolLib]
+depend: [SopLib, ProtocolLib]
+softdepend: [PlaceholderAPI]
 api-version: 1.16
 commands:
   sopposters:

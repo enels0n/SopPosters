@@ -5,7 +5,6 @@ import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import me.clip.placeholderapi.PlaceholderAPI;
 import net.enelson.sopposters.SopPosters;
 
 public class Action {
@@ -39,7 +38,21 @@ public class Action {
 			SopPosters.getInstance().getLogger().warning("Missing command type: " + command);
 			return;
 		}
-		Bukkit.dispatchCommand(sender, PlaceholderAPI.setPlaceholders(player, command));
+		Bukkit.dispatchCommand(sender, applyPlaceholderApi(player, command));
+	}
+
+	private String applyPlaceholderApi(Player player, String command) {
+		if (command == null || player == null) {
+			return command;
+		}
+		if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+			return command;
+		}
+		try {
+			return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, command);
+		} catch (Throwable ignored) {
+			return command;
+		}
 	}
 
 	public String getName() {

@@ -21,7 +21,6 @@ import org.bukkit.inventory.meta.MapMeta;
 
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.events.PacketContainer;
-import me.clip.placeholderapi.PlaceholderAPI;
 import net.enelson.sopposters.SopPosters;
 import net.enelson.sopposters.posters.PosterDefinition;
 import net.enelson.sopposters.posters.PosterType;
@@ -206,11 +205,25 @@ public class MapManager {
 	}
 
 	private String resolveLanguage(Player player) {
-		String lang = PlaceholderAPI.setPlaceholders(player, placeholder);
+		String lang = applyPlaceholderApi(player, placeholder);
 		if (lang == null || lang.trim().isEmpty()) {
 			return this.defaultLang;
 		}
 		return lang.toLowerCase();
+	}
+
+	private String applyPlaceholderApi(Player player, String text) {
+		if (text == null || player == null) {
+			return text;
+		}
+		if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+			return this.defaultLang;
+		}
+		try {
+			return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text);
+		} catch (Throwable ignored) {
+			return this.defaultLang;
+		}
 	}
 
 	private void spawnStandForPlayer(Player player, LangStand stand, String language) {
