@@ -2,7 +2,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>net.enelson.sopposters</groupId>
 	<artifactId>SopPosters</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.0.2-SNAPSHOT</version>
 	<name>SopPosters</name>
 	<inceptionYear>2025</inceptionYear>
 	<build>
@@ -77,7 +77,7 @@
 		<dependency>
 			<groupId>net.enelson.sopli.lib</groupId>
 			<artifactId>soplib-core</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
+			<version>1.2.0</version>
 			<scope>provided</scope>
 		</dependency>
 	</dependencies>

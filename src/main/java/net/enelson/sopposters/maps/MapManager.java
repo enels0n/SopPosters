@@ -34,6 +34,8 @@ import net.enelson.sopposters.version.VirtualFrameAdapter_1_16_5;
 import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_1;
 import net.enelson.sopposters.version.VirtualFrameAdapter_1_21_11;
 import net.enelson.sopli.lib.version.VersionManager;
+import net.enelson.sopli.lib.version.MinecraftVersion;
+import net.enelson.sopli.lib.version.ServerCompatibility;
 
 public class MapManager {
 
@@ -149,7 +151,7 @@ public class MapManager {
 		if ("1.21.1".equals(version)) {
 			return new MapPacketAdapter_1_21_1();
 		}
-		if (version.startsWith("1.21.")) {
+		if (usesModernPacketAdapter(version)) {
 			return new MapPacketAdapter_1_21_11();
 		}
 		return null;
@@ -165,10 +167,15 @@ public class MapManager {
 		if ("1.21.1".equals(version)) {
 			return new VirtualFrameAdapter_1_21_1();
 		}
-		if (version.startsWith("1.21.")) {
+		if (usesModernPacketAdapter(version)) {
 			return new VirtualFrameAdapter_1_21_11();
 		}
 		return null;
+	}
+
+	private boolean usesModernPacketAdapter(String version) {
+		MinecraftVersion parsed = MinecraftVersion.parse(version);
+		return parsed.isRelease(1, 21) || (parsed.major() == 26 && ServerCompatibility.hasAdapter(version));
 	}
 
 	private int allocateMapId(World world) {
